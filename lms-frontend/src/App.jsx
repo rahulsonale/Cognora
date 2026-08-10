@@ -50,7 +50,7 @@ function App() {
           />
 
           <Route element={<DashboardLayout />}>
-            <Route
+            <Route 
               path="dashboard"
               element={
                 <ProtectedRoute>
