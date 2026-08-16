@@ -88,6 +88,7 @@ export async function thumbnailImage(req, res) {
       message: "No file received by backend",
     });
   }
+  const thumbnailUrl = `${process.env.BACKEND_URL}/uploads/${req.file.filename}`;
 
   return res.status(201).json({
     message: "Thumbnail uploaded successfully",
