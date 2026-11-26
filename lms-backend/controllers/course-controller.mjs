@@ -1,4 +1,7 @@
 import multer from "multer";
+import { Readable } from "stream";
+import cloudinary from "../config/cloudinary.mjs";
+
 import {
   createNewCourse,
   editCourse,
@@ -7,30 +10,15 @@ import {
   removeCourse,
 } from "../services/course-service.mjs";
 
-function getExtension(mimeType) {
-  const extensions = {
-    "image/png": "png",
-    "image/jpeg": "jpg",
-    "image/webp": "webp",
-  };
+// ==========================================
+// 1. MULTER CONFIGURATION
+// ==========================================
 
-  return extensions[mimeType] || "jpg";
-}
+// Store uploaded files temporarily in memory.
+// We no longer save images inside the Render filesystem.
+const storage = multer.memoryStorage();
 
-const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    cb(null, "./uploads/");
-  },
-
-  filename: function (req, file, cb) {
-    const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
-
-    const extension = getExtension(file.mimetype);
-
-    cb(null, `${file.fieldname}-${uniqueSuffix}.${extension}`);
-  },
-});
-
+// Allow only PNG, JPEG and WEBP images.
 function fileFilter(req, file, cb) {
   const allowedTypes = ["image/png", "image/jpeg", "image/webp"];
 
@@ -41,13 +29,16 @@ function fileFilter(req, file, cb) {
   }
 }
 
+// Configure Multer.
 const upload = multer({
   storage,
   fileFilter,
   limits: {
-    fileSize: 5 * 1024 * 1024,
+    fileSize: 5 * 1024 * 1024, // 5MB
   },
 });
+
+
 
 export function handleUpload(req, res, next) {
   upload.single("thumbnail")(req, res, (error) => {
@@ -80,21 +71,60 @@ export function handleUpload(req, res, next) {
   });
 }
 
-export async function thumbnailImage(req, res) {
-  console.log("thumbnailImage req.file =", req.file);
+// ==========================================
+// 3. UPLOAD THUMBNAIL TO CLOUDINARY
+// ==========================================
 
-  if (!req.file) {
-    return res.status(400).json({
-      message: "No file received by backend",
+export async function thumbnailImage(req, res) {
+  try {
+    console.log("thumbnailImage req.file =", req.file);
+
+    if (!req.file) {
+      return res.status(400).json({
+        message: "No file received by backend",
+      });
+    }
+
+    // Upload image buffer directly to Cloudinary.
+    const uploadResult = await new Promise((resolve, reject) => {
+      const uploadStream = cloudinary.uploader.upload_stream(
+        {
+          folder: "lms/course-thumbnails",
+          resource_type: "image",
+        },
+        (error, result) => {
+          if (error) {
+            reject(error);
+          } else {
+            resolve(result);
+          }
+        },
+      );
+
+      Readable.from(req.file.buffer).pipe(uploadStream);
+    });
+
+    console.log("Cloudinary upload successful!");
+    console.log("Image URL:", uploadResult.secure_url);
+
+    return res.status(201).json({
+      message: "Thumbnail uploaded successfully",
+      thumbnailUrl: uploadResult.secure_url,
+      publicId: uploadResult.public_id,
+    });
+  } catch (error) {
+    console.error("Cloudinary Upload Error:", error);
+
+    return res.status(500).json({
+      message: "Unable to upload thumbnail to Cloudinary",
+      error: error.message,
     });
   }
-  const thumbnailUrl = `${process.env.BACKEND_URL}/uploads/${req.file.filename}`;
-
-  return res.status(201).json({
-    message: "Thumbnail uploaded successfully",
-    thumbnailUrl: req.file.path,
-  });
 }
+
+// ==========================================
+// 4. GET ALL COURSES
+// ==========================================
 
 export async function getCourses(req, res) {
   try {
@@ -108,6 +138,10 @@ export async function getCourses(req, res) {
     });
   }
 }
+
+// ==========================================
+// 5. GET COURSE BY ID
+// ==========================================
 
 export async function getCourseById(req, res) {
   try {
@@ -128,6 +162,10 @@ export async function getCourseById(req, res) {
   }
 }
 
+// ==========================================
+// 6. CREATE COURSE
+// ==========================================
+
 export async function createCourse(req, res) {
   try {
     const { course, error, status } = await createNewCourse(req.user, req.body);
@@ -146,6 +184,10 @@ export async function createCourse(req, res) {
     });
   }
 }
+
+// ==========================================
+// 7. UPDATE COURSE
+// ==========================================
 
 export async function updateCourse(req, res) {
   try {
@@ -169,6 +211,10 @@ export async function updateCourse(req, res) {
     });
   }
 }
+
+// ==========================================
+// 8. DELETE COURSE
+// ==========================================
 
 export async function deleteCourse(req, res) {
   try {

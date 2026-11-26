@@ -1,26 +1,34 @@
 import { validateToken } from "../services/jwt-service.mjs";
 
-export default async function verfiyToken(req, res, next) {
-  console.log("Cookies:", req.cookies);
-  console.log("Headers cookie:", req.headers.cookie);
-
-  const token = req.cookies.token;
-
-  if (!token) {
-    return res.status(401).send({ message: "No token found" });
-  }
-
+export default async function verifyToken(req, res, next) {
   try {
+    const token = req.cookies?.token;
+
+    if (!token) {
+      return res.status(401).json({
+        message: "Authentication required. No token found.",
+      });
+    }
+
     const result = await validateToken(token);
 
-    if (result) {
-      req.user = { ...result, token };
-      next();
-    } else {
-      return res.status(401).send({ message: "Invalid token" });
+    if (!result) {
+      return res.status(401).json({
+        message: "Invalid or expired token.",
+      });
     }
-  } catch (ex) {
-    console.error("Token validation error:", ex);
-    return res.status(401).send({ message: "Invalid token", ex });
+
+    req.user = {
+      ...result,
+      token,
+    };
+
+    return next();
+  } catch (error) {
+    console.error("Token validation error:", error);
+
+    return res.status(401).json({
+      message: "Invalid or expired token.",
+    });
   }
 }

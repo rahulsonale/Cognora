@@ -1,4 +1,5 @@
 import { Router } from "express";
+
 import {
   createCourse,
   deleteCourse,
@@ -8,17 +9,24 @@ import {
   updateCourse,
   thumbnailImage,
 } from "../controllers/course-controller.mjs";
+
 import { addLectureToCourse } from "../controllers/lecture-controller.mjs";
 import verifyToken from "../middleware/verify-token.mjs";
 
 const router = new Router();
 
 router.get("/", getCourses);
+
 router.get("/:id", getCourseById);
+
 router.post("/", verifyToken, createCourse);
+
 router.patch("/:id", verifyToken, updateCourse);
+
 router.delete("/:id", verifyToken, deleteCourse);
+
 router.post("/:id/lectures", verifyToken, addLectureToCourse);
-router.post("/thumbnail", handleUpload, thumbnailImage);
+
+router.post("/thumbnail", verifyToken, handleUpload, thumbnailImage);
 
 export default router;

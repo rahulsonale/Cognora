@@ -21,8 +21,10 @@ import { useRef } from "react";
 
 export default function CreateCoursePage() {
   const navigate = useNavigate();
-  const [createCourse, { isLoading }] = useCreateCourseMutation();
-  const [uploadThumbnail] = useUploadThumbnailMutation();
+  const [createCourse, { isLoading: isCreating }] = useCreateCourseMutation();
+  const [uploadThumbnail, { isLoading: isUploading }] =
+    useUploadThumbnailMutation();
+  const isLoading = isCreating || isUploading;
   const fileRef = useRef(null);
 
   function getFileData() {
@@ -33,26 +35,48 @@ export default function CreateCoursePage() {
 
   async function handleSubmit(event) {
     event.preventDefault();
+
     const formData = new FormData(event.currentTarget);
+
     try {
       console.log("Selected file:", fileRef.current);
+
+      if (!fileRef.current) {
+        toast.error("Please select a thumbnail.", {
+          position: "bottom-center",
+        });
+        return;
+      }
+
       const thumbnailFile = getFileData();
-      const { msg, thumbnailUrl } =
+
+      const { message, thumbnailUrl } =
         await uploadThumbnail(thumbnailFile).unwrap();
-      if (thumbnailUrl) {
-        const course = await createCourse({
-          title: formData.get("title"),
-          description: formData.get("description"),
-          thumbnail: thumbnailUrl,
-        }).unwrap();
-        toast.success("Course created.", { position: "bottom-center" });
-        navigate(`/courses/${course._id}`);
-      } else {
+
+      console.log("Upload response:", message);
+      console.log("Cloudinary URL:", thumbnailUrl);
+
+      if (!thumbnailUrl) {
         toast.error("Thumbnail upload failed. Please try again.", {
           position: "bottom-center",
         });
+        return;
       }
+
+      const course = await createCourse({
+        title: formData.get("title"),
+        description: formData.get("description"),
+        thumbnail: thumbnailUrl,
+      }).unwrap();
+
+      toast.success("Course created.", {
+        position: "bottom-center",
+      });
+
+      navigate(`/courses/${course._id}`);
     } catch (error) {
+      console.error("Course creation error:", error);
+
       toast.error(getApiErrorMessage(error, "Unable to create course."), {
         position: "bottom-center",
       });
