@@ -120,12 +120,9 @@ export default function InstructorDashboardPage() {
                 className="grid gap-3 rounded-2xl border p-3"
               >
                 <img
-                  src={
-                    createImageUrl(course.thumbnail) ||
-                    "https://avatar.vercel.sh/course"
-                  }
-                  alt=""
-                  className="aspect-auto w-full rounded-2xl object-fit"
+                  src={course.thumbnail}
+                  alt={course.title}
+                  className="relative z-20 aspect-video w-full object-cover"
                 />
                 <div className="grid gap-1">
                   <h2 className="font-medium">{course.title}</h2>
@@ -149,4 +146,3 @@ export default function InstructorDashboardPage() {
     </div>
   );
 }
- 

@@ -18,8 +18,19 @@ export function getInstructorName(instructor) {
 }
 
 export function createImageUrl(imageURL) {
-  if (imageURL && imageURL.includes("uploads")) {
-    return `${backendURL}/${imageURL}`;
+  if (!imageURL) {
+    return "https://avatar.vercel.sh/shadcn1";
   }
+
+  // Cloudinary URLs should be returned directly
+  if (imageURL.startsWith("https://res.cloudinary.com/")) {
+    return imageURL;
+  }
+
+  // Handle older local upload paths
+  if (imageURL.includes("uploads")) {
+    return `${backendURL}/${imageURL.replace(/\\/g, "/")}`;
+  }
+
   return "https://avatar.vercel.sh/shadcn1";
 }

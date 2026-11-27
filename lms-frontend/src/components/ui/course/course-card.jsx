@@ -12,13 +12,16 @@ import { getInstructorName, createImageUrl } from "@/lib/utils";
 import { Link } from "react-router";
 
 export function CourseCard({ course }) {
+  console.log("Course:", course.title);
+  console.log("Original URL:", course.thumbnail);
+  console.log("Generated URL:", createImageUrl(course.thumbnail));
   return (
     <Card className="relative mx-auto w-full max-w-sm pt-0">
       <div className="absolute inset-0 z-30 aspect-video bg-black/10" />
       <img
-        src={createImageUrl(course.thumbnail)}
-        alt="Course thumbnail"
-        className="relative z-20 aspect-video w-full object-fit"
+        src={course.thumbnail}
+        alt={course.title}
+        className="relative z-20 aspect-video w-full object-cover"
       />
       <CardHeader>
         <CardAction>
